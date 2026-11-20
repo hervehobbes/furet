@@ -2,8 +2,14 @@
 
 27 octobre 2026
 
+## Priorité
+
+- Sortie formatée / plus lisible de  "furet alias list", aligner les colonnes
+- Ajouter une option pour savoir s'il existe un alias pour le répertoire courant
+
 ## Remontées des agents
 
+- Lors d'une utilisation de furet, pouvoir immédiatement supprimer le déplacement qui vient d'être fait. Par exemple si je tape `f exmaple` mais que cela me positionne dans `c:\dev\exmaple` au lieu de `c:\exmaple`, ce déplacement doit être supprimé, on ne le mémorise pas.
 - Quand une requête Tab ne donne aucun résultat, pwsh propose à la place les fichiers et dossiers du répertoire courant. Ce comportement est peut-être voulu, peut-être pas.
 - **`!alias/sub`** : `f !ombi/src` saute directement dans un sous-dossier de la cible d'un alias. Reporté à un lot dédié lors du cycle aliases (décision du 2026-10-02).
 - **Scope par alias (`-in`)** : `f -in !ombi src` cherche `src` uniquement sous la cible de `!ombi`, sans y être ni que ce soit un dépôt git ; `-h` en deviendrait un cas particulier. Gardé pour plus tard (design §4).
