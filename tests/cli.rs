@@ -438,7 +438,7 @@ fn alias(sandbox: &Sandbox, args: &[&str], cwd: &Path) -> Output {
 fn alias_fields(line: &str) -> (&str, &str, &str) {
     let name = line.split(' ').next().unwrap_or_default();
     let created = &line[line.len().saturating_sub(19)..];
-    let path = line[name.len()..line.len() - 19].trim();
+    let path = line[name.len()..line.len().saturating_sub(19)].trim();
     (name, path, created)
 }
 
@@ -5344,6 +5344,7 @@ fn alias_add_defaults_to_the_current_directory() {
         stamp.is_match(created),
         "created field '{created}' is not a local timestamp"
     );
+    assert_eq!(stdout, format!("Ombi   {ombi}   {created}\n"));
 }
 
 #[test]
