@@ -877,10 +877,14 @@ block before the trailer lines with one blank line between, and the
   (`storage::upsert_alias`). Success prints `alias <name> -> <path>` on
   stderr, exit 0, and records **no visit** — `dirs` and `visits` stay
   untouched (`alias_add_does_not_record_a_visit`). `list` prints one
-  `name<TAB>path<TAB>created` line per row **to stdout** — the fifth
-  accepted stdout exception, same justification as `list`/`stats`: a
-  reporting tool whose output is never piped into `Set-Location` —
-  ordered by the lowercased `key` (case-insensitive alphabetical), with
+  line per row **to stdout** in three aligned columns — `name`, `path`
+  then `created`: every column but the last is padded with spaces to the
+  width of its widest cell (counted in `char`s, not bytes) and followed
+  by a gap of exactly three spaces, the last column is never padded, and
+  there is no header — the fifth accepted stdout exception, same
+  justification as `list`/`stats`: a reporting tool whose output is never
+  piped into `Set-Location` — ordered by the lowercased `key`
+  (case-insensitive alphabetical), with
   `created` in the same SQLite local-time format as `furet list`; an
   empty table prints nothing, exit 0 (`storage::alias_listing`). `remove
   <name>` lowercases the name without validation (an invalid name cannot

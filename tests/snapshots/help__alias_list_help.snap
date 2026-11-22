@@ -2,7 +2,7 @@
 source: tests/help.rs
 expression: text
 ---
-List aliases as tab-separated lines
+List aliases in aligned columns
 
 Usage: furet alias list
 

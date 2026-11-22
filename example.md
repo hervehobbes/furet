@@ -367,8 +367,8 @@ PS C:\apps\ombi> furet alias add outils
 alias outils -> C:\apps\ombi\outils
 
 PS C:\dev\furet> furet alias list
-ombi	C:\apps\ombi	2026-10-02T09:14:31
-outils	C:\apps\ombi\outils	2026-10-02T09:15:02
+ombi     C:\apps\ombi          2026-10-02T09:14:31
+outils   C:\apps\ombi\outils   2026-10-02T09:15:02
 
 PS C:\dev\furet> furet alias remove outils
 removed alias outils
@@ -378,7 +378,10 @@ Sans chemin, `alias add` prend le répertoire courant. Un nom qui existe
 déjà est refusé (`alias 'ombi' already exists (C:\apps\ombi); use --force
 to replace it`) ; `--force` remplace nom et chemin. Les noms acceptés sont
 les lettres, chiffres, `_` et `-`. `alias list` écrit sur `stdout` (une
-exception documentée), `nom<TAB>chemin<TAB>date de création` par ligne.
+exception documentée), les colonnes nom, chemin et date de création
+alignées : chaque colonne sauf la dernière est complétée par des espaces
+à la largeur de sa valeur la plus large, puis suivie d'une marge de trois
+espaces.
 
 Le saut se fait avec le préfixe `!` :
 

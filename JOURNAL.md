@@ -1,3 +1,9 @@
+## 2026-11-22 — branch main — v0.4.3
+Done: lot 92 — `furet alias list` prints aligned columns (3-space gap,
+widths in chars) instead of tab-separated lines; `alias complete` unchanged.
+Decisions: Hervé 2026-11-22: aligned, no header, no `--tsv`. Executor: GLM 5.3.
+Next: lot 93, `alias list --here`.
+
 ## 2026-11-08 — branch main — v0.4.2
 Done: deny rules in `.claude/settings.json` anchored with a leading `/` (`Edit(/tools/hooks/**)`, `Write(/.claude/**)`, etc.): a relative pattern is resolved against the session's folder, an anchored one against the folder holding the settings file.
 Decisions: this file only covers Claude Code sessions started in C:\dev\furet; sessions started from C:\dev are covered by C:\dev\.claude\settings.json (absolute paths).

@@ -34,6 +34,28 @@ pub fn suggestion<'a>(key: &str, names: &'a [String]) -> Option<&'a str> {
     best.map(|(name, _)| name)
 }
 
+/// Pad every column but the last to its widest cell (in `char`s) plus a
+/// three-space gap and return the aligned lines, last column unpadded.
+pub fn align_columns(rows: &[[&str; 3]]) -> Vec<String> {
+    let mut widths = [0usize; 2];
+    for row in rows {
+        for (col, width) in widths.iter_mut().enumerate() {
+            *width = (*width).max(row[col].chars().count());
+        }
+    }
+    rows.iter()
+        .map(|row| {
+            let mut line = String::new();
+            for (cell, width) in row.iter().zip(widths.iter()) {
+                line.push_str(cell);
+                line.push_str(&" ".repeat(width - cell.chars().count() + 3));
+            }
+            line.push_str(row[2]);
+            line
+        })
+        .collect()
+}
+
 /// The mark digit `1`-`9` that `name` denotes, if it is one.
 pub fn mark_digit(name: &str) -> Option<u8> {
     let mut chars = name.chars();
@@ -100,7 +122,7 @@ pub fn cycle(slots: &[MarkSlot], forward: bool) -> (Option<u8>, Vec<u8>) {
 
 #[cfg(test)]
 mod tests {
-    use super::{MarkSlot, cycle, key, mark_digit, mark_range, suggestion};
+    use super::{MarkSlot, align_columns, cycle, key, mark_digit, mark_range, suggestion};
 
     fn slot(digit: u8, here: bool, present: bool) -> MarkSlot {
         MarkSlot {
@@ -122,6 +144,48 @@ mod tests {
     fn key_rejects_empty_names_and_any_other_character() {
         for name in ["", "!ombi", "=ombi", "om bi", "a/b", "a\\b", "a.b", "é"] {
             assert_eq!(key(name), None, "name '{name}' must be invalid");
+        }
+    }
+
+    #[test]
+    fn align_columns_returns_nothing_on_an_empty_table() {
+        assert!(align_columns(&[]).is_empty());
+    }
+
+    #[test]
+    fn align_columns_pads_a_single_row_with_three_space_gaps() {
+        assert_eq!(align_columns(&[["a", "b", "c"]]), ["a   b   c"]);
+    }
+
+    #[test]
+    fn align_columns_pads_to_the_widest_cell_of_each_column() {
+        let rows = [
+            ["ombi", r"C:\apps\ombi", "2026-10-02T09:14:31"],
+            ["outils", r"C:\apps\ombi\outils", "2026-10-02T09:15:02"],
+        ];
+        assert_eq!(
+            align_columns(&rows),
+            [
+                "ombi     C:\\apps\\ombi          2026-10-02T09:14:31",
+                "outils   C:\\apps\\ombi\\outils   2026-10-02T09:15:02",
+            ]
+        );
+    }
+
+    #[test]
+    fn align_columns_counts_widths_in_chars_not_bytes() {
+        let rows = [["é", "x", "y"], ["ab", "x", "y"]];
+        assert_eq!(align_columns(&rows), ["é    x   y", "ab   x   y"]);
+    }
+
+    #[test]
+    fn align_columns_never_ends_a_line_with_whitespace() {
+        let rows = [
+            ["a", "short", "2026-10-02T09:14:31"],
+            ["b", "a-much-longer-path", "2026-10-02T09:15:02"],
+        ];
+        for line in align_columns(&rows) {
+            assert_eq!(line, line.trim_end(), "line '{line}' must not be padded");
         }
     }
 

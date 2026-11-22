@@ -213,7 +213,7 @@ enum AliasAction {
         #[arg(long)]
         force: bool,
     },
-    /// List aliases as tab-separated lines.
+    /// List aliases in aligned columns.
     List,
     /// Delete an alias.
     Remove {
@@ -1723,11 +1723,12 @@ fn alias_add(name: &str, path: Option<&str>, force: bool) -> Result<(), Box<dyn 
 fn alias_list() -> Result<(), Box<dyn Error>> {
     debug!("alias list");
     let conn = storage::open()?;
-    let lines: Vec<String> = storage::alias_listing(&conn)?
+    let listing = storage::alias_listing(&conn)?;
+    let rows: Vec<[&str; 3]> = listing
         .iter()
-        .map(|row| format!("{}\t{}\t{}", row.name, row.path, row.created))
+        .map(|row| [row.name.as_str(), row.path.as_str(), row.created.as_str()])
         .collect();
-    print_lines(&lines);
+    print_lines(&alias::align_columns(&rows));
     Ok(())
 }
 

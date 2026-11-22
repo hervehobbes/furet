@@ -435,6 +435,13 @@ fn alias(sandbox: &Sandbox, args: &[&str], cwd: &Path) -> Output {
     run(&mut cmd)
 }
 
+fn alias_fields(line: &str) -> (&str, &str, &str) {
+    let name = line.split(' ').next().unwrap_or_default();
+    let created = &line[line.len().saturating_sub(19)..];
+    let path = line[name.len()..line.len() - 19].trim();
+    (name, path, created)
+}
+
 fn mark(sandbox: &Sandbox, args: &[&str], cwd: &Path) -> Output {
     let mut cmd = sandbox.furet();
     cmd.arg("mark");
@@ -5328,17 +5335,15 @@ fn alias_add_defaults_to_the_current_directory() {
     assert!(listed.status.success(), "stderr: {}", text(&listed.stderr));
     let stdout = text(&listed.stdout);
     assert_eq!(stdout.lines().count(), 1);
-    let mut fields = stdout.trim_end().split('\t');
-    assert_eq!(fields.next(), Some("Ombi"));
-    assert_eq!(fields.next(), Some(ombi.as_str()));
-    let created = fields.next().expect("the created field exists");
+    let (name, path, created) = alias_fields(stdout.lines().next().unwrap_or_default());
+    assert_eq!(name, "Ombi");
+    assert_eq!(path, ombi.as_str());
     let stamp = regex::Regex::new(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
         .expect("the timestamp pattern compiles");
     assert!(
         stamp.is_match(created),
         "created field '{created}' is not a local timestamp"
     );
-    assert_eq!(fields.next(), None);
 }
 
 #[test]
@@ -5350,9 +5355,9 @@ fn alias_add_canonicalizes_a_relative_path() {
     let ombi = canonical_child(&world, "ombi");
     let stdout = text(&listed.stdout);
     assert_eq!(stdout.lines().count(), 1);
-    let mut fields = stdout.trim_end().split('\t');
-    assert_eq!(fields.next(), Some("om"));
-    assert_eq!(fields.next(), Some(ombi.as_str()));
+    let (name, path, _) = alias_fields(stdout.lines().next().unwrap_or_default());
+    assert_eq!(name, "om");
+    assert_eq!(path, ombi.as_str());
 }
 
 #[test]
@@ -5374,9 +5379,9 @@ fn alias_add_refuses_an_existing_name_ignoring_case() {
     let listed = alias(&world, &["list"], world.tree.path());
     let stdout = text(&listed.stdout);
     assert_eq!(stdout.lines().count(), 1);
-    let mut fields = stdout.trim_end().split('\t');
-    assert_eq!(fields.next(), Some("ombi"));
-    assert_eq!(fields.next(), Some(ombi.as_str()));
+    let (name, path, _) = alias_fields(stdout.lines().next().unwrap_or_default());
+    assert_eq!(name, "ombi");
+    assert_eq!(path, ombi.as_str());
 }
 
 #[test]
@@ -5397,7 +5402,9 @@ fn alias_add_force_replaces_name_and_path() {
     let listed = alias(&world, &["list"], world.tree.path());
     let stdout = text(&listed.stdout);
     assert_eq!(stdout.lines().count(), 1);
-    assert!(stdout.starts_with(&format!("OMBI\t{other}\t")));
+    let (name, path, _) = alias_fields(stdout.lines().next().unwrap_or_default());
+    assert_eq!(name, "OMBI");
+    assert_eq!(path, other.as_str());
 }
 
 #[test]
@@ -5451,11 +5458,46 @@ fn alias_list_is_empty_then_sorted_by_name_ignoring_case() {
     }
     let listed = alias(&world, &["list"], world.tree.path());
     let stdout = text(&listed.stdout);
-    let names: Vec<&str> = stdout
-        .lines()
-        .map(|line| line.split('\t').next().unwrap_or_default())
-        .collect();
+    let names: Vec<&str> = stdout.lines().map(|line| alias_fields(line).0).collect();
     assert_eq!(names, ["1", "Ab", "zz"]);
+}
+
+#[test]
+fn alias_list_aligns_the_columns() {
+    let world = sandbox(&["a", "longer"]);
+    for name in ["a", "longer"] {
+        assert!(
+            alias(&world, &["add", name, name], world.tree.path())
+                .status
+                .success()
+        );
+    }
+    let listed = alias(&world, &["list"], world.tree.path());
+    assert!(listed.status.success(), "stderr: {}", text(&listed.stderr));
+    let stdout = text(&listed.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 2);
+    let starts: Vec<usize> = lines
+        .iter()
+        .map(|line| {
+            let name_end = line.find(' ').expect("the name column is padded");
+            let offset = line[name_end..]
+                .char_indices()
+                .find(|(_, c)| *c != ' ')
+                .map(|(i, _)| i)
+                .expect("a path column follows the gap");
+            line[..name_end].chars().count() + offset
+        })
+        .collect();
+    assert_eq!(
+        starts[0], starts[1],
+        "the path column must start at the same index: {stdout}"
+    );
+    for line in &lines {
+        assert_eq!(line.trim_end(), *line, "no line may end in whitespace");
+    }
+    assert_eq!(alias_fields(lines[0]).1, canonical_child(&world, "a"));
+    assert_eq!(alias_fields(lines[1]).1, canonical_child(&world, "longer"));
 }
 
 #[test]
@@ -6014,10 +6056,7 @@ fn mark_delete_all_keeps_named_aliases() {
     assert!(listed.stdout.is_empty());
     let aliases = alias(&world, &["list"], world.tree.path());
     let listing = text(&aliases.stdout);
-    let names: Vec<&str> = listing
-        .lines()
-        .map(|line| line.split('\t').next().unwrap_or_default())
-        .collect();
+    let names: Vec<&str> = listing.lines().map(|line| alias_fields(line).0).collect();
     assert_eq!(names, ["0", "ombi"]);
 }
 
