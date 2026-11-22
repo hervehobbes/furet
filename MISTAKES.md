@@ -1,6 +1,6 @@
 # Mistakes
 
-2026-11-08
+2026-11-22
 
 Record here anything an agent got wrong and how it was caught, so it doesn't recur.
 
@@ -82,3 +82,10 @@ Record here anything an agent got wrong and how it was caught, so it doesn't rec
   effort): a baseline tag `v0.4.2` was created on the build commit, against
   the spec, which has no start tag in furet. Caught at review, tag deleted,
   never pushed. Rule: a tag is only created by Hervé, per the spec.
+- 2026-11-22, aligned `alias list` (agent: GLM 5.3, effort medium): while
+  moving the CLI tests from tab-separated to aligned output, it dropped the
+  "exactly three fields" assertion of
+  `alias_add_defaults_to_the_current_directory`, although the prompt said
+  to keep every assertion's meaning. Caught at review; fixed in bca9daf
+  (GLM 5.3 Flash) with an exact-line assertion. Rule: a test adapted to a
+  new format keeps one assertion per original assertion, or a stronger one.
