@@ -860,7 +860,7 @@ block before the trailer lines with one blank line between, and the
   `--missing`) are lot 42's. The pattern is optional only with `--missing`
   (`required_unless_present = "missing"`): a bare `furet remove` is
   refused by clap, exit 2. stdout stays empty throughout.
-- `furet alias add <name> [<path>] [--force] | list | remove <name>` —
+- `furet alias add <name> [<path>] [--force] | list [--here] | remove <name>` —
   manages the `aliases` table (scope extension beyond SPEC, decided by
   Hervé on 2026-10-02; lot 52, storage from lot 51). `add` validates the
   name first (`alias::key`, `src/alias.rs`): non-empty, ASCII letters,
@@ -886,7 +886,13 @@ block before the trailer lines with one blank line between, and the
   piped into `Set-Location` — ordered by the lowercased `key`
   (case-insensitive alphabetical), with
   `created` in the same SQLite local-time format as `furet list`; an
-  empty table prints nothing, exit 0 (`storage::alias_listing`). `remove
+  empty table prints nothing, exit 0 (`storage::alias_listing`). With
+  `--here`, `list` keeps only the rows whose target is exactly the
+  canonicalized current directory (case-insensitive `path.to_lowercase()`
+  comparison against the canonical key — an alias on a parent directory
+  does not count), alignment is computed on the kept rows, and no match
+  prints nothing, exit 0
+  (`alias_list_here_keeps_only_the_current_directory`). `remove
   <name>` lowercases the name without validation (an invalid name cannot
   exist) and deletes the row (`storage::remove_alias`); success prints
   `removed alias <name>` on stderr, exit 0; no such key → `furet:
@@ -1121,7 +1127,7 @@ a conflicting pair of flags, e.g. `furet remove x --confirm --yes`
 | `remove [<pattern>] [--missing] [--confirm \| --yes] [--dry-run]` | every match removed and reported on stderr (`remove_by_name_glob_removes_every_match_and_reports_on_stderr_only`, `remove_confirm_yes_to_each_removes_both`), or `--dry-run` with at least one candidate, printing `would remove <path>` and changing nothing (`remove_dry_run_changes_nothing`, `remove_missing_dry_run_changes_nothing`), or `--missing` removing at least one vanished directory (`remove_missing_yes_removes_a_vanished_directory_and_keeps_a_returned_one`) | empty pattern (`remove_empty_pattern_fails_with_exit_one`, `remove_missing_with_an_empty_pattern_fails_like_a_plain_remove`), no match (`remove_with_no_match_fails_with_exit_one_and_removes_nothing`, `remove_dry_run_with_no_match_fails_like_a_real_remove`), no missing known directory, with or without a pattern (`remove_missing_without_missing_directories_fails`), nothing removed — every answer kept, `q`, or EOF (`remove_confirm_empty_and_no_answers_keep_everything`, `remove_confirm_eof_removes_nothing`, `remove_confirm_declined_or_eof_removes_nothing_and_exits_one`), or a DB error; `--confirm --yes` is refused by clap, exit 2 (`remove_confirm_and_yes_conflict`), and so is a bare `furet remove` — no pattern, no `--missing` (`remove_without_a_pattern_or_missing_is_refused`) |
 | `home` | always, whether or not it prints a path (`home_prints_the_configured_directory_canonicalized`, `home_prints_nothing_and_exits_zero_when_unset`, `home_prints_nothing_and_warns_when_the_directory_is_missing`, `home_prints_nothing_and_warns_when_home_is_a_file`, `home_prints_nothing_and_warns_on_a_relative_path`) | — |
 | `alias add <name> [<path>] [--force]` | the name is valid, the target canonicalizes to a directory, and the name is new — or `--force` was given (`alias_add_defaults_to_the_current_directory`, `alias_add_force_replaces_name_and_path`, `alias_add_accepts_a_digit_name`) | invalid name (`alias_add_rejects_invalid_names`), a target that is missing or a file (`alias_add_rejects_a_missing_path_and_a_file`), an existing name without `--force` (`alias_add_refuses_an_existing_name_ignoring_case`), or a DB error |
-| `alias list` | always, even with an empty table (`alias_list_is_empty_then_sorted_by_name_ignoring_case`) | a DB error |
+| `alias list [--here]` | always, even with an empty table (`alias_list_is_empty_then_sorted_by_name_ignoring_case`, `alias_list_here_keeps_only_the_current_directory`, `alias_list_here_ignores_a_parent_target`, `alias_list_here_without_a_match_prints_nothing`) | a DB error |
 | `alias remove <name>` | the name matches a stored key, ignoring case (`alias_remove_ignores_case`) | no alias matches (`alias_remove_of_an_unknown_name_fails`), or a DB error |
 | `mark set <digit> [<path>]` | the digit is `1`-`9` and the target canonicalizes to a directory; an existing mark is overwritten silently (`mark_set_defaults_to_the_cwd_and_overwrites_silently`, `mark_set_takes_an_explicit_path`) | the digit is not one char `1`-`9` (`mark_set_rejects_anything_but_one_to_nine`), the target is missing or a file (`mark_set_rejects_a_missing_path_and_a_file`), or a DB error |
 | `mark list` | always, even with no mark set (`mark_list_prints_only_marks_in_digit_order`) | a DB error |

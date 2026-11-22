@@ -370,9 +370,14 @@ PS C:\dev\furet> furet alias list
 ombi     C:\apps\ombi          2026-10-02T09:14:31
 outils   C:\apps\ombi\outils   2026-10-02T09:15:02
 
+PS C:\apps\ombi> furet alias list --here
+ombi   C:\apps\ombi   2026-10-02T09:14:31
+
 PS C:\dev\furet> furet alias remove outils
 removed alias outils
 ```
+
+L'option `--here` n'affiche que les alias dont la cible est exactement le répertoire courant ; aucune ligne s'il n'y en a pas.
 
 Sans chemin, `alias add` prend le répertoire courant. Un nom qui existe
 déjà est refusé (`alias 'ombi' already exists (C:\apps\ombi); use --force

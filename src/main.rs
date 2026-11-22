@@ -214,7 +214,11 @@ enum AliasAction {
         force: bool,
     },
     /// List aliases in aligned columns.
-    List,
+    List {
+        /// Only aliases whose target is the current directory.
+        #[arg(long)]
+        here: bool,
+    },
     /// Delete an alias.
     Remove {
         /// Name of the alias, case-insensitive.
@@ -1687,7 +1691,7 @@ fn remove_target(pattern: &str, base: &Path) -> remove::Target {
 fn alias_command(action: AliasAction) -> Result<(), Box<dyn Error>> {
     match action {
         AliasAction::Add { name, path, force } => alias_add(&name, path.as_deref(), force),
-        AliasAction::List => alias_list(),
+        AliasAction::List { here } => alias_list(here),
         AliasAction::Remove { name } => alias_remove(&name),
         AliasAction::Complete { word } => alias_complete(&word),
     }
@@ -1720,10 +1724,14 @@ fn alias_add(name: &str, path: Option<&str>, force: bool) -> Result<(), Box<dyn 
 }
 
 // WHY: stdout output goes through `stdout_line`, the binary's only stdout writer.
-fn alias_list() -> Result<(), Box<dyn Error>> {
-    debug!("alias list");
+fn alias_list(here: bool) -> Result<(), Box<dyn Error>> {
+    debug!(here, "alias list");
     let conn = storage::open()?;
-    let listing = storage::alias_listing(&conn)?;
+    let mut listing = storage::alias_listing(&conn)?;
+    if here {
+        let current = paths::canonical(&env::current_dir()?)?;
+        listing.retain(|row| row.path.to_lowercase() == current.key);
+    }
     let rows: Vec<[&str; 3]> = listing
         .iter()
         .map(|row| [row.name.as_str(), row.path.as_str(), row.created.as_str()])

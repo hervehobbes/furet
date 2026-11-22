@@ -4,7 +4,8 @@ expression: text
 ---
 List aliases in aligned columns
 
-Usage: furet alias list
+Usage: furet alias list [OPTIONS]
 
 Options:
+      --here  Only aliases whose target is the current directory
   -h, --help  Print help

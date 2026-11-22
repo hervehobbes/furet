@@ -5464,6 +5464,62 @@ fn alias_list_is_empty_then_sorted_by_name_ignoring_case() {
 }
 
 #[test]
+fn alias_list_here_keeps_only_the_current_directory() {
+    let world = sandbox(&["ombi", "other", "ombi/src"]);
+    for (name, path) in [
+        ("ombi", "ombi"),
+        ("om", "ombi"),
+        ("other", "other"),
+        ("src", "ombi/src"),
+    ] {
+        assert!(
+            alias(&world, &["add", name, path], world.tree.path())
+                .status
+                .success()
+        );
+    }
+    let listed = alias(&world, &["list", "--here"], &world.child("ombi"));
+    assert!(listed.status.success(), "stderr: {}", text(&listed.stderr));
+    let stdout = text(&listed.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 2);
+    let names: Vec<&str> = lines.iter().map(|line| alias_fields(line).0).collect();
+    assert_eq!(names, ["om", "ombi"]);
+    for line in &lines {
+        assert_eq!(alias_fields(line).1, canonical_child(&world, "ombi"));
+    }
+}
+
+#[test]
+fn alias_list_here_ignores_a_parent_target() {
+    let world = sandbox(&["ombi", "ombi/src"]);
+    for (name, path) in [("ombi", "ombi"), ("om", "ombi")] {
+        assert!(
+            alias(&world, &["add", name, path], world.tree.path())
+                .status
+                .success()
+        );
+    }
+    let listed = alias(&world, &["list", "--here"], &world.child("ombi/src"));
+    assert!(listed.status.success(), "stderr: {}", text(&listed.stderr));
+    assert!(listed.stdout.is_empty());
+}
+
+#[test]
+fn alias_list_here_without_a_match_prints_nothing() {
+    let world = sandbox(&["ombi"]);
+    assert!(
+        alias(&world, &["add", "ombi", "ombi"], world.tree.path())
+            .status
+            .success()
+    );
+    let listed = alias(&world, &["list", "--here"], world.tree.path());
+    assert!(listed.status.success(), "stderr: {}", text(&listed.stderr));
+    assert!(listed.stdout.is_empty());
+    assert!(listed.stderr.is_empty());
+}
+
+#[test]
 fn alias_list_aligns_the_columns() {
     let world = sandbox(&["a", "longer"]);
     for name in ["a", "longer"] {

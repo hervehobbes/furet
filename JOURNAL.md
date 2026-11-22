@@ -1,3 +1,10 @@
+## 2026-11-22 — branch main — v0.4.4
+Done: lot 93 — `furet alias list --here` lists only the aliases whose
+target is exactly the current directory.
+Decisions: Hervé 2026-11-22: a flag on `alias list`, exact match only
+(no parent), exit 0 even without a match. Executor: GLM 5.3 Flash.
+Next: none planned.
+
 ## 2026-11-22 — branch main — v0.4.3
 Done: lot 92 — `furet alias list` prints aligned columns (3-space gap,
 widths in chars) instead of tab-separated lines; `alias complete` unchanged.
