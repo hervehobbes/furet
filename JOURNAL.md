@@ -1,4 +1,12 @@
 ## 2026-11-22 — branch main — v0.4.4
+Done: lot 94 — cargo deny is warning-free: four unused license allowances
+removed, syn 2.0.119 skipped in [bans].
+Decisions: Hervé 2026-11-22. The skip pins syn 2.0.119 (tracing-attributes
+0.1.31, latest, still on syn 2), so it warns again once that changes.
+Executor: GLM 5.3 Flash.
+Next: none planned.
+
+## 2026-11-22 — branch main — v0.4.4
 Done: lot 93 — `furet alias list --here` lists only the aliases whose
 target is exactly the current directory.
 Decisions: Hervé 2026-11-22: a flag on `alias list`, exact match only

@@ -1,11 +1,8 @@
 # Backlog
 
-27 octobre 2026
+22 novembre 2026
 
 ## Priorité
-
-- Sortie formatée / plus lisible de  "furet alias list", aligner les colonnes
-- Ajouter une option pour savoir s'il existe un alias pour le répertoire courant
 
 ## Remontées des agents
 
