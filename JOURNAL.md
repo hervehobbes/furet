@@ -1,3 +1,13 @@
+## 2026-12-04 — branch main — v0.4.4
+Done: the env-mutating unit test (`set_var`/`remove_var` in `unsafe`) is
+replaced by `open_at_creates_the_missing_data_directory_and_migrates`; the
+paths under `FURET_DATA_DIR` stay covered by the `--help` integration test.
+No `unsafe` is left in `src/`, so `devtools dod` (Semgrep without the
+unsafe-usage exclusion of `tools/Run-DoD.ps1`) is green.
+Decisions: Hervé 2026-12-04, refactor rather than `nosemgrep`.
+Executor: Claude Haiku 5.5 subagent, docs by Claude Opus 5.5.
+Next: `unsafe_code` could move from `deny` to `forbid` (Hervé's call).
+
 ## 2026-11-22 — branch main — v0.4.4
 Done: lot 94 — cargo deny is warning-free: four unused license allowances
 removed, syn 2.0.119 skipped in [bans].

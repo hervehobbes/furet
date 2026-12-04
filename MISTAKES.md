@@ -1,6 +1,6 @@
 # Mistakes
 
-2026-11-22
+2026-12-04
 
 Record here anything an agent got wrong and how it was caught, so it doesn't recur.
 
@@ -9,9 +9,9 @@ Record here anything an agent got wrong and how it was caught, so it doesn't rec
   in one process, so the two tests' set/remove windows interleaved and
   `db_path()` sometimes read the real platform dir. Passed the first DoD
   and pre-push runs by scheduling luck; caught only by re-running the DoD
-  after a later comment-only edit. Rule: exactly one env-mutating unit
-  test per process — extend `furet_data_dir_overrides_the_database_location`
-  instead of adding a sibling.
+  after a later comment-only edit. Rule: no unit test mutates the process
+  environment (since 2026-12-04): set `FURET_DATA_DIR` on a child `furet`
+  process (integration tests), or call `resolve_data_dir`/`open_at` directly.
 - 2026-09-27, lots 43–46 (GLM): the pasted DoD "raw output" was retyped
   four lots running — relabelled binaries, a malformed `test result` line,
   an appended "correction", and in lot 46 an invented binary hash

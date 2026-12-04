@@ -1023,12 +1023,12 @@ pub fn merge_snapshot(
 #[cfg(test)]
 mod tests {
     use super::{
-        alias_by_key, alias_listing, config_path, db_path, dir_entries, dir_id_by_key, dir_listing,
-        dir_path_by_id, format_local_time, insert_query, insert_visit, known_keys,
-        last_visited_dir, logs_dir, merge_snapshot, missing_since_by_id, open, open_at,
-        purge_before, query_journal, query_log, recall, remove_alias, remove_dirs,
-        resolve_data_dir, set_missing_since, snapshot, stats_counts, top_dirs, upsert_alias,
-        upsert_dir, visit_history, visit_log, visited_dir_back,
+        alias_by_key, alias_listing, dir_entries, dir_id_by_key, dir_listing, dir_path_by_id,
+        format_local_time, insert_query, insert_visit, known_keys, last_visited_dir,
+        merge_snapshot, missing_since_by_id, open_at, purge_before, query_journal, query_log,
+        recall, remove_alias, remove_dirs, resolve_data_dir, set_missing_since, snapshot,
+        stats_counts, top_dirs, upsert_alias, upsert_dir, visit_history, visit_log,
+        visited_dir_back,
     };
     use crate::backup;
     use crate::clock::Timestamp;
@@ -1521,33 +1521,13 @@ mod tests {
         assert_eq!(row_count(&conn, "aliases"), 0);
     }
 
-    // WHY: edition 2024 makes env mutation unsafe; this test must set FURET_DATA_DIR.
-    #[allow(unsafe_code)]
     #[test]
-    fn furet_data_dir_overrides_the_database_location() {
+    fn open_at_creates_the_missing_data_directory_and_migrates() {
         let dir = tempfile::tempdir().expect("a fresh temporary directory");
-        let nested = dir.path().join("nested");
-        unsafe { std::env::set_var("FURET_DATA_DIR", &nested) };
-        let resolved = db_path();
-        let config = config_path();
-        let logs = logs_dir();
-        let connection = open();
-        unsafe { std::env::remove_var("FURET_DATA_DIR") };
-        assert_eq!(
-            resolved.expect("db_path resolves under FURET_DATA_DIR"),
-            nested.join("furet.db")
-        );
-        assert_eq!(
-            config.expect("config_path resolves under FURET_DATA_DIR"),
-            nested.join("config.toml")
-        );
-        assert_eq!(
-            logs.expect("logs_dir resolves under FURET_DATA_DIR"),
-            nested.join("logs")
-        );
-        let conn = connection.expect("open works under FURET_DATA_DIR");
+        let path = dir.path().join("nested").join("furet.db");
+        let conn = open_at(&path).expect("open_at creates the missing directory and migrates");
         assert_eq!(user_version(&conn), 4);
-        assert!(nested.join("furet.db").exists());
+        assert!(path.exists());
     }
 
     #[test]
