@@ -1,4 +1,14 @@
 ## 2026-12-04 — branch main — v0.4.4
+Done: `unsafe_code` is `forbid`; `devtools.toml` makes `devtools dod` run the
+checks of `tools/Run-DoD.ps1` (tests in the decoy temp dir, Pester, release
+build plus `--version` smoke run) with Semgrep on the whole repo and the text
+check: green, 9 cargo test binaries.
+Decisions: Hervé 2026-12-04. `tools/Run-DoD.ps1` stays the DoD of CLAUDE.md
+and of the pre-push hook. `forbidden_names` is not set: the pre-commit hook
+already reads `tools/forbidden-words.txt`. Executor: Claude Opus 5.5.
+Next: Hervé decides whether `devtools dod` replaces `tools/Run-DoD.ps1`.
+
+## 2026-12-04 — branch main — v0.4.4
 Done: the env-mutating unit test (`set_var`/`remove_var` in `unsafe`) is
 replaced by `open_at_creates_the_missing_data_directory_and_migrates`; the
 paths under `FURET_DATA_DIR` stay covered by the `--help` integration test.

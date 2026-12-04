@@ -46,6 +46,10 @@ throwaway directory holding a decoy that matches almost any query, so
 a test whose sandbox lets the disk fallback reach the temp dir fails on
 every machine; such a test runs its queries from an isolated
 `world.tree/cwd`.
+`devtools dod` (the shared tooling of `C:\dev\dev-tools`, settings in
+`devtools.toml`) runs the same checks, the Semgrep scan on the whole
+repo, and adds a text check (encoding, BOM, line endings); its log is
+under `.devtools/logs/`.
 The cargo-deny step needs network access: it fetches the RustSec
 advisory database.
 
