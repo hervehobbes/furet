@@ -1,4 +1,9 @@
 ## 2026-12-04 — branch main — v0.4.4
+Done: the agent definitions (`.claude/agents/reviewer.md`, `implementer.md`, `core-algorithm.md`) cite `devtools dod` instead of the removed `tools/Run-DoD.ps1`.
+Decisions: no version bump (documentation only).
+Next: none.
+
+## 2026-12-04 — branch main — v0.4.4
 Done: `devtools dod` replaces `tools/Run-DoD.ps1`; `tools/CommitMessage.psm1`, `Test-CommitMessage.ps1`, `New-Release.ps1` and the Pester tests are removed. `devtools.toml` drops the Pester step and runs Semgrep as an explicit step (same paths and rule exclusion). CLAUDE.md, CONTRIBUTING.md and ARCHITECTURE.md cite `devtools dod` and `devtools release`.
 Decisions: Hervé, 2026-12-04: devtools replaces the DoD and the commit/release scripts. Semgrep is a `[[step]]` because `[dod] semgrep` cannot restrict paths or exclude a rule. `Run-Security.ps1` and `Strip-Comments.ps1` stay: the DoD never called them, and Strip-Comments is the PostToolUse hook.
 Divergences: `devtools release` refuses Z != 0 and rewrites CHANGELOG.md whole (`-o`), where `New-Release.ps1` prepended; the hand-written history up to 0.4.1 must be checked before any release.

@@ -2,7 +2,7 @@
 name: reviewer
 description: >
   Reviews a completed furet lot: the diff against its prompts/NNN-<slug>.md
-  acceptance criteria, and the raw tools/Run-DoD.ps1 output. Read-only —
+  acceptance criteria, and the raw `devtools dod` output. Read-only —
   never fixes anything itself. Only raw command output counts as proof; an
   executor's prose report does not.
 model: sonnet
@@ -21,7 +21,7 @@ For each lot review:
    anything unrelated, any design decision the prompt didn't authorize, any
    French text, any comment violating the two rules (`//` only as single-line
    `// WHY: ...`; `///` ≤2 lines on public items).
-3. Re-run `tools/Run-DoD.ps1` yourself and read its raw output. Do not trust
+3. Re-run `devtools dod` yourself and read its raw output. Do not trust
    the executor's paste — reproduce it. If it fails, that lot is not done,
    regardless of what was claimed.
 4. If the lot touches SPEC §7 or §9: check for the proptest invariants

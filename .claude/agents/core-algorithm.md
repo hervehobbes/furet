@@ -33,7 +33,7 @@ Rules:
   only, at most 2 lines.
 - Do not touch `tools/hooks/**` or `.claude/**`; no `--no-verify`, no
   `--force`.
-- Definition of Done: `tools/Run-DoD.ps1` green, raw output pasted in your
+- Definition of Done: `devtools dod` green, raw output pasted in your
   report. Add a JOURNAL.md entry (newest first, ≤10 lines): `## YYYY-MM-DD —
   branch main — vX.Y.Z` then `Done: … / Decisions: … / Next: …`.
 - Any divergence from the reference engine described in SPEC §7 is Hervé's

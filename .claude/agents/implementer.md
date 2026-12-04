@@ -22,7 +22,7 @@ Rules:
 - Do not touch `tools/hooks/**` or `.claude/**`.
 - Do not use `git commit --no-verify` or `git push --force`.
 - Tests (or scenarios) before code, per the lot prompt's acceptance criteria.
-- Definition of Done: run `tools/Run-DoD.ps1`, it must be green. Paste its raw
+- Definition of Done: run `devtools dod`, it must be green. Paste its raw
   output in your report — a summary is not proof.
 - Add one entry to JOURNAL.md (newest entry first, at most 10 lines):
   `## YYYY-MM-DD — branch main — vX.Y.Z` then `Done: … / Decisions: … / Next: …`.
