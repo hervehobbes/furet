@@ -60,7 +60,7 @@ try {
         @{ Name = 'cargo clippy --all-targets -- -D warnings';
                                          Args = @('clippy', '--all-targets', '--', '-D', 'warnings') },
         @{ Name = 'cargo deny check';    Args = @('deny', 'check') },
-        # WHY: unsafe_code = "deny" already gates unsafe at compile time; each exception is an audited #[allow].
+        # WHY: unsafe_code = "forbid" already rejects unsafe at compile time.
         @{ Name = 'semgrep scan'; Command = 'semgrep';
            Args = @('scan', '--config', 'p/rust', '--config', 'p/security-audit', '--config', 'p/secrets',
                     '--metrics=off', '--disable-version-check', '--error',

@@ -1,6 +1,6 @@
 # Contributing
 
-2026-11-08
+2026-12-04
 
 Solo project, single branch (`main`), sequential commits.
 
@@ -52,8 +52,8 @@ advisory database.
 The Semgrep step needs network access too: it downloads its rulesets
 from the Semgrep registry. It excludes
 `rust.lang.security.unsafe-usage.unsafe-usage`, because
-`unsafe_code = "deny"` in `Cargo.toml` already gates `unsafe` at
-compile time and each exception is an audited `#[allow(unsafe_code)]`.
+`unsafe_code = "forbid"` in `Cargo.toml` already rejects `unsafe` at
+compile time.
 
 `tests/docs.rs` fails when a doc cites a test or a `module::item` that
 no longer exists. A rename therefore updates the docs in the same

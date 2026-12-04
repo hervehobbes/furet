@@ -41,7 +41,7 @@ lto = true
 strip = true
 
 [lints.rust]
-unsafe_code = "deny"
+unsafe_code = "forbid"
 
 [lints.clippy]
 unwrap_used = "deny"

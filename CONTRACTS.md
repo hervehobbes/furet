@@ -311,9 +311,8 @@ exceptions below. Every invocation also writes structured logs to
 compile-time enforced: `clippy::print_stdout` + `disallowed-methods` on
 `std::io::stdout` (`[lints]` in `Cargo.toml`, `clippy.toml`), with every
 write funnelled through `stdout_line` in `src/main.rs`, the only holder
-of the `print_stdout` allow. `unsafe_code` is `deny` and no code holds
-an `unsafe_code` allow: no test mutates the process environment. Outside
-the binary, `build.rs` holds the one other `print_stdout` allow —
+of the `print_stdout` allow. `unsafe_code` is `forbid`: no code can
+allow it back. Outside the binary, `build.rs` holds the one other `print_stdout` allow —
 fn-scoped on its `main`, for the `cargo:rustc-env` directive a build
 script must print on stdout; it lives outside `src/`, and its output
 goes to cargo, never to furet's stdout.
