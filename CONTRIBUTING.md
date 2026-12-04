@@ -26,30 +26,28 @@ on `PATH`.
 `pre-commit` checks the staged content (comment policy in `.rs` files,
 forbidden words from `tools/forbidden-words.txt`, secrets with
 `gitleaks git --pre-commit --staged`); `pre-push` runs the full DoD,
-`tools/Run-DoD.ps1`, so nothing is pushed unless it is green.
+`devtools dod`, so nothing is pushed unless it is green.
 
-`commit-msg` rejects a subject that is not Conventional Commits (`type(scope): subject`). `tools/New-Release.ps1` generates `CHANGELOG.md` with git-cliff and tags the release; only Hervé runs it.
+`commit-msg` rejects a subject that is not Conventional Commits (`type(scope): subject`). `devtools release` generates `CHANGELOG.md` with git-cliff and tags the release; only Hervé runs it.
 
 ## Before every commit
 
-`tools/Run-DoD.ps1` (PowerShell 7) must run green: format, clippy,
+`devtools dod` must run green: format, clippy,
 `cargo deny check` (advisories, licenses, bans, sources — configured by
 `deny.toml` at the repo root), a Semgrep scan of `src`, `build.rs` and
 `tests` (`p/rust`, `p/security-audit`, `p/secrets`; any finding fails
 it), tests, release build, a `gitleaks` scan
 of the full history, and a smoke run of the release binary. It stops at
 the first failing step and names it. It writes its full output to
-`target/dod/dod-<timestamp>.log` and prints that path first and last;
-that path is the one a lot report cites.
+`.devtools/logs/dod-<timestamp>.log` and prints that path last.
 Its test step runs `cargo test` with `TMP`/`TEMP` pointing at a
 throwaway directory holding a decoy that matches almost any query, so
 a test whose sandbox lets the disk fallback reach the temp dir fails on
 every machine; such a test runs its queries from an isolated
 `world.tree/cwd`.
-`devtools dod` (the shared tooling of `C:\dev\dev-tools`, settings in
-`devtools.toml`) runs the same checks, the Semgrep scan on the whole
-repo, and adds a text check (encoding, BOM, line endings); its log is
-under `.devtools/logs/`.
+`devtools dod` is the shared tooling of `C:\dev\dev-tools`; its settings
+are in `devtools.toml`, and it also runs a text check (encoding, BOM,
+line endings).
 The cargo-deny step needs network access: it fetches the RustSec
 advisory database.
 

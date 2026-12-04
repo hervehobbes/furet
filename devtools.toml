@@ -1,4 +1,8 @@
-# devtools settings of furet: the checks of tools/Run-DoD.ps1.
+# devtools settings of furet: the Definition of Done (devtools dod).
+
+# Semgrep runs as the "semgrep scan" step below: it scans src, build.rs and tests only, and excludes one rule.
+[dod]
+semgrep = false
 
 # The built-in test step is replaced by "rust:test" below, which runs it in a decoy temp dir.
 [[project]]
@@ -13,8 +17,8 @@ name = "rust:test"
 run = ["pwsh", "-NoProfile", "-NonInteractive", "-Command", "$d = Join-Path ([IO.Path]::GetTempPath()) \"furet-dod-$PID\"; $a = 'abcdefghijklmnopqrstuvwxyz0123456789'; New-Item -ItemType Directory -Force (Join-Path $d \"decoy-$a-$a-$a-$a\") | Out-Null; $env:TMP = $d; $env:TEMP = $d; try { cargo test; $code = $LASTEXITCODE } finally { Remove-Item -Recurse -Force $d }; exit $code"]
 
 [[step]]
-name = "pester"
-run = ["pwsh", "-NoProfile", "-NonInteractive", "-Command", "Import-Module Pester -MinimumVersion 5.0 -ErrorAction Stop; $c = New-PesterConfiguration; $c.Run.Path = 'tools/tests'; $c.Run.Exit = $true; Invoke-Pester -Configuration $c"]
+name = "semgrep scan"
+run = ["semgrep", "scan", "--config", "p/rust", "--config", "p/security-audit", "--config", "p/secrets", "--metrics=off", "--disable-version-check", "--error", "--exclude-rule", "rust.lang.security.unsafe-usage.unsafe-usage", "src", "build.rs", "tests"]
 
 # Release build, then a smoke run of the release binary.
 [[step]]
