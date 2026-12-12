@@ -555,9 +555,10 @@ fn query_directories(
     let current = paths::canonical(&cwd)?;
     let clock = SystemClock::new();
     let scope_root = scope_root(&current.path, local, home, &settings)?;
+    let empty_query = query.trim().is_empty();
     // WHY: the root itself is the answer Hervé wants from `f -l`, so no database is even opened.
     if let Some(root) = &scope_root
-        && query.trim().is_empty()
+        && empty_query
         && !list
         && !explain
     {
@@ -566,22 +567,10 @@ fn query_directories(
     }
     let conn = storage::open()?;
     // WHY: a non-empty query only stats the directories it matches, so its cost no longer grows with every known directory.
-    let check_all = explain || query.trim().is_empty();
+    let check_all = explain || empty_query;
     let entries = scoped_entries(&conn, scope_root.as_deref(), check_all, &clock)?;
-    let candidates: Vec<Candidate> = entries
-        .iter()
-        .map(|entry| {
-            let split = paths::split(&entry.path);
-            Candidate {
-                name: split.name,
-                folder: split.folder,
-                last_visit: entry.last_visit,
-                missing: check_all && entry.missing,
-                path: entry.path.clone(),
-            }
-        })
-        .collect();
-    if list && query.trim().is_empty() {
+    let candidates = candidates_from_entries(&entries, check_all);
+    if list && empty_query {
         print_lines(&list_by_recency(&candidates, &current.path, color));
         return Ok(());
     }
@@ -597,14 +586,8 @@ fn query_directories(
     if !check_all {
         drop_missing(&conn, entries, &mut db_ranked, &clock)?;
     }
-    let is_fallback = !query.trim().is_empty() && db_ranked.is_empty();
-    // WHY: a cwd outside the scope is never walked; the fallback starts at the scope root itself.
-    let fallback_start = match &scope_root {
-        Some(root) if !project::within(&current.path.to_lowercase(), &root.to_lowercase()) => {
-            root.clone()
-        }
-        _ => current.path.clone(),
-    };
+    let is_fallback = !empty_query && db_ranked.is_empty();
+    let fallback_start = fallback_start(&current.path, scope_root.as_deref());
     // WHY: kept as if/else; the lot's `.then(..).unwrap_or_default()` form trips clippy::obfuscated_if_else.
     let fallback_pool = if is_fallback {
         fallback_candidates(&fallback_start, no_ignore, &settings, scope_root.as_deref())
@@ -636,12 +619,7 @@ fn query_directories(
             engine,
             recall,
         );
-        if local {
-            report.project_root = scope_root.clone();
-        }
-        if home {
-            report.home_root = scope_root.clone();
-        }
+        apply_explain_scope(&mut report, local, home, scope_root);
         eprint!("{}", explain::render(&report));
         return Ok(());
     }
@@ -658,11 +636,7 @@ fn query_directories(
         return Ok(());
     }
     debug!(ranked = ranked.len(), "decision");
-    // WHY: a remembered directory jumps even from a stage-2 tie; decide itself stays SPEC §9.
-    let decision = match ranked.first() {
-        Some(top) if memory_applied => Decision::Jump(top.candidate),
-        _ => decision::decide(&ranked),
-    };
+    let decision = decide_query(&ranked, memory_applied);
     let stage = query_stage(query, is_fallback, &decision, &ranked);
     let journal = Journal {
         conn: &conn,
@@ -672,6 +646,54 @@ fn query_directories(
         stage: stage.as_deref(),
     };
     conclude(&journal, decision, is_fallback, &settings.exclude_dirs)
+}
+
+fn candidates_from_entries(entries: &[storage::DirEntry], check_all: bool) -> Vec<Candidate> {
+    entries
+        .iter()
+        .map(|entry| {
+            let split = paths::split(&entry.path);
+            Candidate {
+                name: split.name,
+                folder: split.folder,
+                last_visit: entry.last_visit,
+                missing: check_all && entry.missing,
+                path: entry.path.clone(),
+            }
+        })
+        .collect()
+}
+
+fn fallback_start(current_path: &str, scope_root: Option<&str>) -> String {
+    // WHY: a cwd outside the scope is never walked; the fallback starts at the scope root itself.
+    match scope_root {
+        Some(root) if !project::within(&current_path.to_lowercase(), &root.to_lowercase()) => {
+            root.to_string()
+        }
+        _ => current_path.to_string(),
+    }
+}
+
+fn apply_explain_scope(
+    report: &mut explain::Report<'_>,
+    local: bool,
+    home: bool,
+    scope_root: Option<String>,
+) {
+    if local {
+        report.project_root = scope_root.clone();
+    }
+    if home {
+        report.home_root = scope_root;
+    }
+}
+
+fn decide_query<'a>(ranked: &'a [rank::Scored<'a>], memory_applied: bool) -> Decision<'a> {
+    // WHY: a remembered directory jumps even from a stage-2 tie; decide itself stays SPEC §9.
+    match ranked.first() {
+        Some(top) if memory_applied => Decision::Jump(top.candidate),
+        _ => decision::decide(ranked),
+    }
 }
 
 fn alias_query(

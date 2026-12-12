@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `query_directories` split into `candidates_from_entries`, `fallback_start`, `apply_explain_scope`, and `decide_query`; Sonar S3776 on it is closed (20 -> below 15, not in the open list anymore). Existing tests already covered all 115 lines of the function, no test added.
+Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `tools/hooks/pre-commit` delegates staged secret scanning to `devtools pre-commit || exit 1` at the head of the hook (missing gitleaks now rejects the commit; French-word warning, Rust comment checks, and forbidden-words check unchanged). `CONTRIBUTING.md` updated.
 Decisions: no version bump (tooling harmonisation only, authorised by Hervé on 2026-12-12).
 Next: none.
