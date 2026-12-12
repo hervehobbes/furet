@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `merge_snapshot` split into `merge_dirs`, `merge_visits`, `merge_queries` and `merge_aliases`; Sonar S3776 on it is closed (21 -> below 15, not in the open list anymore). Uncovered lines 939, 953, 975 and 1016 (SQL error arms) are exercised by a new test that drops each local table in turn and expects the merge to fail.
+Decisions: no version bump (internal refactor). Merge order and effects unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `parse_history_line` split into `is_cd_command`, `strip_path_parameter` and `literal_path_argument`; Sonar S3776 on it is closed (21 -> below 15, not in the open list anymore). Existing tests already covered all 46 lines of the function, no test added.
 Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
 Next: none.

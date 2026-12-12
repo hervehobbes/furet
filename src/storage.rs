@@ -3,7 +3,7 @@ use std::env;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, Transaction, params};
 use thiserror::Error;
 use tracing::debug;
 
@@ -910,8 +910,21 @@ pub fn merge_snapshot(
 ) -> Result<MergeReport, StorageError> {
     let mut report = MergeReport::default();
     let tx = conn.transaction()?;
+    let dir_ids = merge_dirs(&tx, &snapshot.dirs, &mut report)?;
+    merge_visits(&tx, &snapshot.visits, &dir_ids, &mut report)?;
+    merge_queries(&tx, &snapshot.queries, &dir_ids, &mut report)?;
+    merge_aliases(&tx, &snapshot.aliases, &mut report)?;
+    tx.commit()?;
+    Ok(report)
+}
+
+fn merge_dirs(
+    tx: &Transaction<'_>,
+    dirs: &[DirRecord],
+    report: &mut MergeReport,
+) -> Result<HashMap<String, i64>, StorageError> {
     let mut dir_ids: HashMap<String, i64> = HashMap::new();
-    for dir in &snapshot.dirs {
+    for dir in dirs {
         match tx.query_row(
             "SELECT id, first_seen FROM dirs WHERE key = ?1",
             params![dir.key],
@@ -939,12 +952,21 @@ pub fn merge_snapshot(
             Err(error) => return Err(error.into()),
         }
     }
-    for visit in &snapshot.visits {
-        let dir_id = local_dir_id(&dir_ids, &visit.dir);
+    Ok(dir_ids)
+}
+
+fn merge_visits(
+    tx: &Transaction<'_>,
+    visits: &[VisitRecord],
+    dir_ids: &HashMap<String, i64>,
+    report: &mut MergeReport,
+) -> Result<(), StorageError> {
+    for visit in visits {
+        let dir_id = local_dir_id(dir_ids, &visit.dir);
         let from_dir_id = visit
             .from_dir
             .as_deref()
-            .map(|key| local_dir_id(&dir_ids, key));
+            .map(|key| local_dir_id(dir_ids, key));
         let known: i64 = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM visits
              WHERE dir_id = ?1 AND ts = ?2 AND source = ?3 AND session = ?4)",
@@ -962,11 +984,20 @@ pub fn merge_snapshot(
             report.already_present += 1;
         }
     }
-    for query in &snapshot.queries {
+    Ok(())
+}
+
+fn merge_queries(
+    tx: &Transaction<'_>,
+    queries: &[QueryRecord],
+    dir_ids: &HashMap<String, i64>,
+    report: &mut MergeReport,
+) -> Result<(), StorageError> {
+    for query in queries {
         let result_dir_id = query
             .result_dir
             .as_deref()
-            .map(|key| local_dir_id(&dir_ids, key));
+            .map(|key| local_dir_id(dir_ids, key));
         let known: i64 = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM queries
              WHERE ts = ?1 AND cwd = ?2 AND query = ?3 AND stage = ?4 AND outcome = ?5)",
@@ -991,7 +1022,15 @@ pub fn merge_snapshot(
             report.already_present += 1;
         }
     }
-    for alias in &snapshot.aliases {
+    Ok(())
+}
+
+fn merge_aliases(
+    tx: &Transaction<'_>,
+    aliases: &[AliasRecord],
+    report: &mut MergeReport,
+) -> Result<(), StorageError> {
+    for alias in aliases {
         match tx.query_row(
             "SELECT name, path FROM aliases WHERE key = ?1",
             params![alias.key],
@@ -1016,8 +1055,7 @@ pub fn merge_snapshot(
             Err(error) => return Err(error.into()),
         }
     }
-    tx.commit()?;
-    Ok(report)
+    Ok(())
 }
 
 #[cfg(test)]
@@ -2398,6 +2436,29 @@ mod tests {
         let re_exported =
             snapshot(&mut dst, "0.3.0", 1_759_500_000).expect("the merged database exports");
         assert_eq!(exported, re_exported, "the merge reproduces the snapshot");
+    }
+
+    #[test]
+    fn merge_snapshot_fails_when_a_local_table_cannot_be_read() {
+        let (_dir, path) = temp_db();
+        {
+            let conn = opened(&path);
+            seed_snapshot_fixture(&conn);
+        }
+        let mut source = opened(&path);
+        let exported =
+            snapshot(&mut source, "0.3.0", 1_759_500_000).expect("the source database exports");
+
+        for table in ["dirs", "visits", "queries", "aliases"] {
+            let (_dst, dst_path) = temp_db();
+            let mut dst = opened(&dst_path);
+            dst.execute(&format!("DROP TABLE {table}"), [])
+                .expect("the local table is dropped");
+            assert!(
+                merge_snapshot(&mut dst, &exported).is_err(),
+                "a merge into a database without '{table}' fails"
+            );
+        }
     }
 
     #[test]
