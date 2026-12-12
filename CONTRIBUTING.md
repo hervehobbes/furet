@@ -23,10 +23,11 @@ For the security scan (below), also put
 [Trivy](https://trivy.dev/) and [Grype](https://github.com/anchore/grype)
 on `PATH`.
 
-`pre-commit` checks the staged content (comment policy in `.rs` files,
-forbidden words from `tools/forbidden-words.txt`, secrets with
-`gitleaks git --pre-commit --staged`); `pre-push` runs the full DoD,
-`devtools dod`, so nothing is pushed unless it is green.
+`pre-commit` checks the staged content (secrets with `devtools pre-commit`,
+which runs gitleaks and rejects the commit if gitleaks is missing; comment
+policy in `.rs` files; forbidden words from `tools/forbidden-words.txt`);
+`pre-push` runs the full DoD, `devtools dod`, so nothing is pushed unless
+it is green.
 
 `commit-msg` rejects a subject that is not Conventional Commits (`type(scope): subject`). `devtools release` generates `CHANGELOG.md` with git-cliff and tags the release; only Hervé runs it.
 

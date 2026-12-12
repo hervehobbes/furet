@@ -1,19 +1,23 @@
 #!/bin/sh
 # furet pre-commit hook. Checks the STAGED content, not the working tree.
 #
-#   1. warn only : French words in staged .rs files (never blocks).
-#   2. block     : comment policy in staged .rs files. A standalone //
+#   1. block     : secrets in staged changes via `devtools pre-commit`
+#                  (runs gitleaks; missing gitleaks rejects the commit).
+#   2. warn only : French words in staged .rs files (never blocks).
+#   3. block     : comment policy in staged .rs files. A standalone //
 #                  comment must be exactly a "// WHY: ..." line, a ///
 #                  doc-comment block may not exceed 2 lines, and trailing
 #                  // comments after code are rejected when they are
 #                  unambiguously outside string literals.
-#   3. block     : any whole word listed in tools/forbidden-words.txt
+#   4. block     : any whole word listed in tools/forbidden-words.txt
 #                  (read from the working tree at commit time) in any
 #                  staged file, any extension. Skipped silently when the
 #                  file does not exist.
 #
 # String literals are handled with a conservative line-based scanner:
 # when in doubt a // is treated as code and left alone.
+
+devtools pre-commit || exit 1
 
 words_file="tools/forbidden-words.txt"
 exit_code=0
@@ -134,15 +138,6 @@ $staged_files
 EOF
     fi
     rm -f "$patfile"
-fi
-
-if command -v gitleaks >/dev/null 2>&1; then
-    if ! gitleaks git --pre-commit --staged --redact --no-banner; then
-        echo "gitleaks: secret found in the staged changes" >&2
-        exit_code=1
-    fi
-else
-    echo "gitleaks not found: staged secret scan skipped" >&2
 fi
 
 if [ "$exit_code" -ne 0 ]; then

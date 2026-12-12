@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `tools/hooks/pre-commit` delegates staged secret scanning to `devtools pre-commit || exit 1` at the head of the hook (missing gitleaks now rejects the commit; French-word warning, Rust comment checks, and forbidden-words check unchanged). `CONTRIBUTING.md` updated.
+Decisions: no version bump (tooling harmonisation only, authorised by Hervé on 2026-12-12).
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `merge_snapshot` split into `merge_dirs`, `merge_visits`, `merge_queries` and `merge_aliases`; Sonar S3776 on it is closed (21 -> below 15, not in the open list anymore). Uncovered lines 939, 953, 975 and 1016 (SQL error arms) are exercised by a new test that drops each local table in turn and expects the merge to fail.
 Decisions: no version bump (internal refactor). Merge order and effects unchanged, DoD green.
 Next: none.
