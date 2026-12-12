@@ -3,7 +3,7 @@ use std::env;
 use std::error::Error;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process;
+use std::process::ExitCode;
 
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use clap_complete::generate;
@@ -307,13 +307,13 @@ impl Source {
     }
 }
 
-fn main() {
-    let guard = logging::init();
+fn main() -> ExitCode {
+    let _guard = logging::init();
     let matches = Cli::command()
         .after_help(format!("{PWSH_FUNCTIONS_HELP}\n\n{}", runtime_paths_help()))
         .get_matches();
     let cli = Cli::from_arg_matches(&matches).unwrap_or_else(|error| error.exit());
-    let code = match cli.command {
+    match cli.command {
         Command::Add {
             path,
             session,
@@ -382,10 +382,7 @@ fn main() {
         }),
         Command::Export => report(export_command()),
         Command::Preview { path } => report(preview_command(&path)),
-    };
-    // WHY: process::exit skips destructors, so the guard is dropped explicitly to flush buffered log lines.
-    drop(guard);
-    process::exit(code);
+    }
 }
 
 const PWSH_FUNCTIONS_HELP: &str = "\
@@ -452,13 +449,13 @@ fn build_date_help_line() -> String {
     format!("Build date: {}", env!("FURET_BUILD_DATE"))
 }
 
-fn report(outcome: Result<(), Box<dyn Error>>) -> i32 {
+fn report(outcome: Result<(), Box<dyn Error>>) -> ExitCode {
     match outcome {
-        Ok(()) => 0,
+        Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             error!("command failed: {error}");
             eprintln!("furet: {error}");
-            1
+            ExitCode::FAILURE
         }
     }
 }

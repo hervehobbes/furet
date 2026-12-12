@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `main` returns an `ExitCode` instead of calling `process::exit`. On Windows, `process::exit` skipped the LLVM profiler's atexit hook, so the binaries run by the integration tests wrote no coverage data. src/main.rs lcov: LH 34 -> 1291 of 1320.
+Decisions: no version bump (internal refactor). Behaviour of the exit code unchanged.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `cargo update` in Cargo.lock: serde_json 1.0.154 -> 1.0.157, serde, serde_core and serde_derive 1.0.229 -> 1.0.230, pin-project-lite 0.2.17 -> 0.2.19. `cargo deny check` is green (no yanked warning left); RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 are resolved.
 Decisions: no version bump (dependency update only). deny.toml unchanged.
 Next: none.
