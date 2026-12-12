@@ -63,6 +63,35 @@ fn whole_word_regex(word: &str) -> Regex {
     Regex::new(&format!(r"\b{}\b", regex::escape(word))).expect("a valid whole-word regex")
 }
 
+fn check_token(
+    name: &str,
+    token: &str,
+    code: &str,
+    corpus: &BTreeMap<String, String>,
+    rule_a_re: &Regex,
+    rule_b_re: &Regex,
+    misses: &mut Vec<String>,
+) -> bool {
+    if rule_a_re.is_match(token) {
+        if !whole_word_regex(token).is_match(code) {
+            misses.push(format!("{name}: `{token}` (rule A)"));
+        }
+        return true;
+    }
+    let Some(caps) = rule_b_re.captures(token) else {
+        return false;
+    };
+    let module = &caps[1];
+    let item = &caps[2];
+    let Some(file) = corpus.get(&format!("src/{module}.rs")) else {
+        return false;
+    };
+    if !whole_word_regex(item).is_match(file) {
+        misses.push(format!("{name}: `{token}` (rule B)"));
+    }
+    true
+}
+
 fn check_documents(root: &Path) -> (Vec<String>, usize) {
     let corpus = code_corpus(root);
     let mut code = String::new();
@@ -82,23 +111,16 @@ fn check_documents(root: &Path) -> (Vec<String>, usize) {
             .map(|caps| caps[1].to_string())
             .collect();
         for token in tokens {
-            if rule_a_re.is_match(&token) {
+            if check_token(
+                &name,
+                &token,
+                &code,
+                &corpus,
+                &rule_a_re,
+                &rule_b_re,
+                &mut misses,
+            ) {
                 checked += 1;
-                let whole = whole_word_regex(&token);
-                if !whole.is_match(&code) {
-                    misses.push(format!("{name}: `{token}` (rule A)"));
-                }
-            } else if let Some(caps) = rule_b_re.captures(&token) {
-                let module = &caps[1];
-                let item = &caps[2];
-                let Some(file) = corpus.get(&format!("src/{module}.rs")) else {
-                    continue;
-                };
-                checked += 1;
-                let whole = whole_word_regex(item);
-                if !whole.is_match(file) {
-                    misses.push(format!("{name}: `{token}` (rule B)"));
-                }
             }
         }
     }

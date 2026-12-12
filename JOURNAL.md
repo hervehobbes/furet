@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `check_documents` in `tests/docs.rs` split by extracting `check_token`; Sonar S3776 on it is closed (16 -> below 15, not in the open list anymore). Test helper function, no coverage check or new test needed.
+Decisions: no version bump (internal test refactor). Behaviour unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `query_directories` split into `candidates_from_entries`, `fallback_start`, `apply_explain_scope`, and `decide_query`; Sonar S3776 on it is closed (20 -> below 15, not in the open list anymore). Existing tests already covered all 115 lines of the function, no test added.
 Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
 Next: none.
