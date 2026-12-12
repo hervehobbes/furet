@@ -1607,9 +1607,41 @@ fn remove_missing(
     debug!(?pattern, confirm, yes, dry_run, "remove --missing");
     let clock = SystemClock::new();
     let conn = storage::open()?;
-    let mut absence = storage::missing_since_by_id(&conn)?;
+    let candidates = reconcile_missing_candidates(&conn, &clock, pattern, dry_run)?;
+    if candidates.is_empty() {
+        return Err(match pattern {
+            Some(pattern) => format!("no missing known directory matches '{pattern}'").into(),
+            None => "no missing known directory".into(),
+        });
+    }
+    if dry_run {
+        for (candidate, _) in &candidates {
+            eprintln!("would remove {}", candidate.path);
+        }
+        return Ok(());
+    }
+    let selected = confirm_missing_removals(&conn, &candidates, yes)?;
+    if selected.is_empty() {
+        return Err("nothing removed".into());
+    }
+    let ids: Vec<i64> = selected.iter().map(|(id, _)| *id).collect();
+    let count = storage::remove_dirs(&conn, &ids)?;
+    info!(count, "removed missing directories");
+    for (_, path) in &selected {
+        eprintln!("removed {path}");
+    }
+    Ok(())
+}
+
+fn reconcile_missing_candidates(
+    conn: &Connection,
+    clock: &SystemClock,
+    pattern: Option<&str>,
+    dry_run: bool,
+) -> Result<Vec<(storage::DirEntry, Timestamp)>, Box<dyn Error>> {
+    let mut absence = storage::missing_since_by_id(conn)?;
     let reconciled = soft_delete::reconcile(
-        storage::dir_entries(&conn)?,
+        storage::dir_entries(conn)?,
         &soft_delete::RealFilesystem,
         clock.now(),
     );
@@ -1625,7 +1657,7 @@ fn remove_missing(
     }
     if !dry_run {
         for (dir_id, update) in &reconciled.updates {
-            storage::set_missing_since(&conn, *dir_id, *update)?;
+            storage::set_missing_since(conn, *dir_id, *update)?;
         }
     }
     let target = match pattern {
@@ -1646,25 +1678,21 @@ fn remove_missing(
         })
         .collect();
     candidates.sort_by_key(|(entry, _)| entry.path.to_lowercase());
-    if candidates.is_empty() {
-        return Err(match pattern {
-            Some(pattern) => format!("no missing known directory matches '{pattern}'").into(),
-            None => "no missing known directory".into(),
-        });
-    }
-    if dry_run {
-        for (candidate, _) in &candidates {
-            eprintln!("would remove {}", candidate.path);
-        }
-        return Ok(());
-    }
+    Ok(candidates)
+}
+
+fn confirm_missing_removals(
+    conn: &Connection,
+    candidates: &[(storage::DirEntry, Timestamp)],
+    yes: bool,
+) -> Result<Vec<(i64, String)>, Box<dyn Error>> {
     let questions: Vec<String> = candidates
         .iter()
         .map(|(candidate, since)| {
             Ok::<String, Box<dyn Error>>(format!(
                 "Remove {} (missing since {})? [y/N/a/q] ",
                 candidate.path,
-                storage::format_local_time(&conn, *since)?
+                storage::format_local_time(conn, *since)?
             ))
         })
         .collect::<Result<Vec<_>, _>>()?;
@@ -1673,21 +1701,11 @@ fn remove_missing(
     } else {
         remove::confirm_each(&questions, ask)
     };
-    let selected: Vec<(i64, String)> = candidates
+    Ok(candidates
         .iter()
         .zip(&decisions)
         .filter_map(|((entry, _), &remove)| remove.then_some((entry.id, entry.path.clone())))
-        .collect();
-    if selected.is_empty() {
-        return Err("nothing removed".into());
-    }
-    let ids: Vec<i64> = selected.iter().map(|(id, _)| *id).collect();
-    let count = storage::remove_dirs(&conn, &ids)?;
-    info!(count, "removed missing directories");
-    for (_, path) in &selected {
-        eprintln!("removed {path}");
-    }
-    Ok(())
+        .collect())
 }
 
 fn remove_target(pattern: &str, base: &Path) -> remove::Target {
