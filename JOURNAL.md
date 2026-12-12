@@ -1,3 +1,8 @@
+## 2026-12-12 — branch main — v0.4.4
+Done: `cargo update` in Cargo.lock: serde_json 1.0.154 -> 1.0.157, serde, serde_core and serde_derive 1.0.229 -> 1.0.230, pin-project-lite 0.2.17 -> 0.2.19. `cargo deny check` is green (no yanked warning left); RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659 are resolved.
+Decisions: no version bump (dependency update only). deny.toml unchanged.
+Next: none.
+
 ## 2026-12-04 — branch main — v0.4.4
 Done: the agent definitions (`.claude/agents/reviewer.md`, `implementer.md`, `core-algorithm.md`) cite `devtools dod` instead of the removed `tools/Run-DoD.ps1`.
 Decisions: no version bump (documentation only).
