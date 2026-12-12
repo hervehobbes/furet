@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `parse_history_line` split into `is_cd_command`, `strip_path_parameter` and `literal_path_argument`; Sonar S3776 on it is closed (21 -> below 15, not in the open list anymore). Existing tests already covered all 46 lines of the function, no test added.
+Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `main` returns an `ExitCode` instead of calling `process::exit`. On Windows, `process::exit` skipped the LLVM profiler's atexit hook, so the binaries run by the integration tests wrote no coverage data. src/main.rs lcov: LH 34 -> 1291 of 1320.
 Decisions: no version bump (internal refactor). Behaviour of the exit code unchanged.
 Next: none.

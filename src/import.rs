@@ -44,49 +44,47 @@ pub fn parse_history_line(line: &str) -> Option<String> {
         Some((word, rest)) => (word, rest.trim()),
         None => (trimmed, ""),
     };
-    if !matches!(
-        word.to_ascii_lowercase().as_str(),
-        "cd" | "chdir" | "sl" | "set-location" | "pushd" | "push-location"
-    ) {
+    if !is_cd_command(word) {
         return None;
     }
-    let rest = match rest.strip_prefix('-') {
-        Some(after_dash) => {
-            let (flag, tail) = after_dash.split_once(char::is_whitespace)?;
-            match flag.to_ascii_lowercase().as_str() {
-                "path" | "literalpath" => tail.trim_start(),
-                _ => return None,
-            }
-        }
-        None => rest,
-    };
+    let rest = strip_path_parameter(rest)?;
     if rest.is_empty() {
         return None;
     }
-    let path_text = if rest.starts_with('\'') {
-        if rest.len() < 2 || !rest.ends_with('\'') {
-            return None;
-        }
-        unquote_single(&rest[1..rest.len() - 1])?
-    } else if rest.starts_with('"') {
-        if rest.len() < 2 || !rest.ends_with('"') {
-            return None;
-        }
-        let inner = &rest[1..rest.len() - 1];
-        if inner.contains('"') {
-            return None;
-        }
-        inner.to_owned()
-    } else {
-        if rest.chars().any(char::is_whitespace) {
-            return None;
-        }
-        rest.to_owned()
-    };
+    let path_text = literal_path_argument(rest)?;
     if path_text.is_empty() {
         return None;
     }
     Some(path_text)
+}
+
+fn is_cd_command(word: &str) -> bool {
+    matches!(
+        word.to_ascii_lowercase().as_str(),
+        "cd" | "chdir" | "sl" | "set-location" | "pushd" | "push-location"
+    )
+}
+
+fn strip_path_parameter(rest: &str) -> Option<&str> {
+    let Some(after_dash) = rest.strip_prefix('-') else {
+        return Some(rest);
+    };
+    let (flag, tail) = after_dash.split_once(char::is_whitespace)?;
+    match flag.to_ascii_lowercase().as_str() {
+        "path" | "literalpath" => Some(tail.trim_start()),
+        _ => None,
+    }
+}
+
+fn literal_path_argument(rest: &str) -> Option<String> {
+    match rest.chars().next()? {
+        '\'' => unquote_single(rest.strip_prefix('\'')?.strip_suffix('\'')?),
+        '"' => {
+            let inner = rest.strip_prefix('"')?.strip_suffix('"')?;
+            (!inner.contains('"')).then(|| inner.to_owned())
+        }
+        _ => (!rest.chars().any(char::is_whitespace)).then(|| rest.to_owned()),
+    }
 }
 
 fn unquote_single(inner: &str) -> Option<String> {
