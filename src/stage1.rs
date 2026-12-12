@@ -147,65 +147,14 @@ fn is_subsequence(token: &[char], candidate: &[char]) -> bool {
 }
 
 fn best_placement(token: &Normalized, candidate: &Normalized) -> Option<Placement> {
-    let characters = candidate.chars();
     let (first, rest) = token.chars().split_first()?;
-    if characters.is_empty() {
+    if candidate.chars().is_empty() {
         return None;
     }
-    let mut previous: Vec<Option<Placement>> = vec![None; characters.len()];
-    let mut current: Vec<Option<Placement>> = vec![None; characters.len()];
-    for (index, available) in characters.iter().enumerate() {
-        if available == first {
-            let mut score = 0;
-            if candidate.is_word_start(index) {
-                score += WORD_START_BONUS;
-            }
-            if index == 0 {
-                score += NAME_START_BONUS;
-            }
-            previous[index] = Some(Placement {
-                score,
-                start: index,
-            });
-        }
-    }
-    for wanted in rest {
-        let mut running: Option<Placement> = None;
-        for (index, available) in characters.iter().enumerate() {
-            let earlier = index.checked_sub(1).and_then(|before| previous[before]);
-            if let Some(earlier) = earlier {
-                let lifted = earlier.score + GAP_PENALTY * (index as i64 - 1);
-                if running.is_none_or(|best| lifted > best.score) {
-                    running = Some(Placement {
-                        score: lifted,
-                        start: earlier.start,
-                    });
-                }
-            }
-            let mut placed = None;
-            if index > 0 && available == wanted {
-                let mut best = running.map(|carried| Placement {
-                    score: carried.score - GAP_PENALTY * (index as i64 - 1),
-                    start: carried.start,
-                });
-                if let Some(earlier) = earlier {
-                    let consecutive = earlier.score + CONSECUTIVE_BONUS;
-                    if best.is_none_or(|found| consecutive > found.score) {
-                        best = Some(Placement {
-                            score: consecutive,
-                            start: earlier.start,
-                        });
-                    }
-                }
-                if let Some(mut found) = best {
-                    if candidate.is_word_start(index) {
-                        found.score += WORD_START_BONUS;
-                    }
-                    placed = Some(found);
-                }
-            }
-            current[index] = placed;
-        }
+    let mut previous = initial_placements(*first, candidate);
+    let mut current = vec![None; candidate.chars().len()];
+    for &wanted in rest {
+        advance_placement_row(wanted, candidate, &previous, &mut current);
         std::mem::swap(&mut previous, &mut current);
     }
     previous
@@ -215,6 +164,89 @@ fn best_placement(token: &Normalized, candidate: &Normalized) -> Option<Placemen
             Some(kept) if kept.score >= found.score => Some(kept),
             _ => Some(*found),
         })
+}
+
+fn initial_placements(first: char, candidate: &Normalized) -> Vec<Option<Placement>> {
+    candidate
+        .chars()
+        .iter()
+        .enumerate()
+        .map(|(index, &available)| {
+            if available != first {
+                return None;
+            }
+            let word_bonus = i64::from(candidate.is_word_start(index)) * WORD_START_BONUS;
+            let start_bonus = i64::from(index == 0) * NAME_START_BONUS;
+            Some(Placement {
+                score: word_bonus + start_bonus,
+                start: index,
+            })
+        })
+        .collect()
+}
+
+fn advance_placement_row(
+    wanted: char,
+    candidate: &Normalized,
+    previous: &[Option<Placement>],
+    current: &mut [Option<Placement>],
+) {
+    let mut running: Option<Placement> = None;
+    for (index, &available) in candidate.chars().iter().enumerate() {
+        let earlier = index.checked_sub(1).and_then(|before| previous[before]);
+        running = update_gapped_carry(running, earlier, index);
+        current[index] = if index > 0 && available == wanted {
+            place_at_index(running, earlier, candidate, index)
+        } else {
+            None
+        };
+    }
+}
+
+fn update_gapped_carry(
+    running: Option<Placement>,
+    earlier: Option<Placement>,
+    index: usize,
+) -> Option<Placement> {
+    let Some(earlier) = earlier else {
+        return running;
+    };
+    let lifted = earlier.score + GAP_PENALTY * (index as i64 - 1);
+    if running.is_none_or(|best| lifted > best.score) {
+        Some(Placement {
+            score: lifted,
+            start: earlier.start,
+        })
+    } else {
+        running
+    }
+}
+
+fn place_at_index(
+    running: Option<Placement>,
+    earlier: Option<Placement>,
+    candidate: &Normalized,
+    index: usize,
+) -> Option<Placement> {
+    let mut best = running.map(|carried| Placement {
+        score: carried.score - GAP_PENALTY * (index as i64 - 1),
+        start: carried.start,
+    });
+    if let Some(earlier) = earlier {
+        let consecutive = earlier.score + CONSECUTIVE_BONUS;
+        if best.is_none_or(|found| consecutive > found.score) {
+            best = Some(Placement {
+                score: consecutive,
+                start: earlier.start,
+            });
+        }
+    }
+    best.map(|mut found| {
+        if candidate.is_word_start(index) {
+            found.score += WORD_START_BONUS;
+        }
+        found
+    })
 }
 
 fn matches_folder(tokens: &[Normalized], folder: &str) -> bool {
@@ -253,6 +285,11 @@ mod tests {
         assert_eq!(score("zig", "tokio", None), None);
         assert_eq!(score("oot", "tokio", None), None);
         assert_eq!(score("helix", "", None), None);
+    }
+
+    #[test]
+    fn best_placement_returns_none_for_empty_candidate() {
+        assert!(best_placement(&Normalized::new("a"), &Normalized::new("")).is_none());
     }
 
     #[test]

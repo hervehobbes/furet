@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `best_placement` in `src/stage1.rs` split into `initial_placements`, `advance_placement_row`, `update_gapped_carry`, and `place_at_index`; Sonar S3776 on it is closed (44 -> below 15, 0 issues left). Uncovered line 153 (empty candidate) is exercised by a new unit test `best_placement_returns_none_for_empty_candidate`.
+Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `scenario_cases_reach_their_expected_outcome` in `tests/scenarios.rs` split by extracting `run_scenario_case` and `assert_case_outcome`; Sonar S3776 on it is closed (17 -> below 15, not in the open list anymore). Test function, no coverage check or new test needed.
 Decisions: no version bump (internal test refactor). Behaviour unchanged, DoD green.
 Next: none.
