@@ -214,84 +214,88 @@ fn scenario_files_parse_with_the_expected_shape() -> Result<(), Box<dyn std::err
     Ok(())
 }
 
+fn assert_case_outcome(path: &Path, case: &Case, decision: &Decision<'_>, found: &[&str]) {
+    match (&case.jump, &case.menu, case.none) {
+        (Some(expected), None, None) => match decision {
+            Decision::Jump(candidate) => assert_eq!(
+                candidate.path,
+                *expected,
+                "{}: case '{}' ranked {found:?}",
+                path.display(),
+                case.name
+            ),
+            other => panic!(
+                "{}: case '{}' expected a jump to '{expected}', decided {other:?}",
+                path.display(),
+                case.name
+            ),
+        },
+        (None, Some(expected), None) => match decision {
+            Decision::Menu(shown) => {
+                let listed: Vec<&str> = shown
+                    .iter()
+                    .map(|candidate| candidate.path.as_str())
+                    .collect();
+                assert_eq!(
+                    listed,
+                    expected.iter().map(String::as_str).collect::<Vec<&str>>(),
+                    "{}: case '{}' ranked {found:?}",
+                    path.display(),
+                    case.name
+                );
+            }
+            other => panic!(
+                "{}: case '{}' expected a menu of {expected:?}, decided {other:?}",
+                path.display(),
+                case.name
+            ),
+        },
+        (None, None, Some(_)) => assert!(
+            matches!(decision, Decision::None),
+            "{}: case '{}' expected no candidate, ranked {found:?}",
+            path.display(),
+            case.name
+        ),
+        _ => panic!(
+            "{}: case '{}' must set exactly one of jump / menu / none",
+            path.display(),
+            case.name
+        ),
+    }
+}
+
+fn run_scenario_case(path: &Path, file_engine: Option<EngineName>, case: &Case, now: Timestamp) {
+    let candidates: Vec<Candidate> = case.dirs.iter().map(|spec| candidate(spec, now)).collect();
+    let current_dir = case.current_dir.as_deref().unwrap_or_default();
+    let engine = engine_for(file_engine, case.engine);
+    let ranked = rank(
+        &case.query,
+        current_dir,
+        &candidates,
+        TYPO_MIN_QUERY_LEN,
+        engine,
+    );
+    let remembered = case.memory.as_deref();
+    let applied = memory::applies(&ranked, remembered);
+    let ranked = memory::promote(ranked, remembered);
+    let found: Vec<&str> = ranked
+        .iter()
+        .map(|scored| scored.candidate.path.as_str())
+        .collect();
+    let decision = match ranked.first() {
+        Some(top) if applied => Decision::Jump(top.candidate),
+        _ => decide(&ranked),
+    };
+    assert_case_outcome(path, case, &decision, &found);
+}
+
 #[test]
 fn scenario_cases_reach_their_expected_outcome() -> Result<(), Box<dyn std::error::Error>> {
     let clock = FixedClock::new(SIMULATED_NOW);
     let mut cases_run = 0usize;
     for (path, parsed) in scenario_files()? {
         for case in &parsed.case {
-            let candidates: Vec<Candidate> = case
-                .dirs
-                .iter()
-                .map(|spec| candidate(spec, clock.now()))
-                .collect();
-            let current_dir = case.current_dir.as_deref().unwrap_or_default();
-            let engine = engine_for(parsed.engine, case.engine);
-            let ranked = rank(
-                &case.query,
-                current_dir,
-                &candidates,
-                TYPO_MIN_QUERY_LEN,
-                engine,
-            );
-            let remembered = case.memory.as_deref();
-            let applied = memory::applies(&ranked, remembered);
-            let ranked = memory::promote(ranked, remembered);
-            let found: Vec<&str> = ranked
-                .iter()
-                .map(|scored| scored.candidate.path.as_str())
-                .collect();
-            let decision = match ranked.first() {
-                Some(top) if applied => Decision::Jump(top.candidate),
-                _ => decide(&ranked),
-            };
-            match (&case.jump, &case.menu, case.none) {
-                (Some(expected), None, None) => match &decision {
-                    Decision::Jump(candidate) => assert_eq!(
-                        candidate.path,
-                        *expected,
-                        "{}: case '{}' ranked {found:?}",
-                        path.display(),
-                        case.name
-                    ),
-                    other => panic!(
-                        "{}: case '{}' expected a jump to '{expected}', decided {other:?}",
-                        path.display(),
-                        case.name
-                    ),
-                },
-                (None, Some(expected), None) => match &decision {
-                    Decision::Menu(shown) => {
-                        let listed: Vec<&str> = shown
-                            .iter()
-                            .map(|candidate| candidate.path.as_str())
-                            .collect();
-                        assert_eq!(
-                            listed,
-                            expected.iter().map(String::as_str).collect::<Vec<&str>>(),
-                            "{}: case '{}' ranked {found:?}",
-                            path.display(),
-                            case.name
-                        );
-                    }
-                    other => panic!(
-                        "{}: case '{}' expected a menu of {expected:?}, decided {other:?}",
-                        path.display(),
-                        case.name
-                    ),
-                },
-                (None, None, Some(_)) => assert!(
-                    matches!(decision, Decision::None),
-                    "{}: case '{}' expected no candidate, ranked {found:?}",
-                    path.display(),
-                    case.name
-                ),
-                _ => panic!(
-                    "{}: case '{}' must set exactly one of jump / menu / none",
-                    path.display(),
-                    case.name
-                ),
-            }
+            run_scenario_case(&path, parsed.engine, case, clock.now());
             cases_run += 1;
         }
     }

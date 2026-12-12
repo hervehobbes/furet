@@ -1,4 +1,9 @@
 ## 2026-12-12 — branch main — v0.4.4
+Done: `scenario_cases_reach_their_expected_outcome` in `tests/scenarios.rs` split by extracting `run_scenario_case` and `assert_case_outcome`; Sonar S3776 on it is closed (17 -> below 15, not in the open list anymore). Test function, no coverage check or new test needed.
+Decisions: no version bump (internal test refactor). Behaviour unchanged, DoD green.
+Next: none.
+
+## 2026-12-12 — branch main — v0.4.4
 Done: `remove_missing` in `src/main.rs` split into `reconcile_missing_candidates` and `confirm_missing_removals`; Sonar S3776 on it is closed (19 -> below 15, not in the open list anymore). Existing tests already covered all 78 lines of the function, no test added.
 Decisions: no version bump (internal refactor). Behaviour unchanged, DoD green.
 Next: none.
